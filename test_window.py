@@ -64,7 +64,7 @@ class WindowTest(unittest.TestCase):
                 w.test.click()
                 until(lambda:w.worker is None)
                 self.assertIsNotNone(w.checked)
-                self.assertIn('Шрека',w.preview.toPlainText())
+                self.assertIn('прохождение',w.preview.toPlainText())
                 self.assertEqual(len(calls),3)
                 w.start.click()
                 until(lambda:'История пропущена' in w.log.toPlainText())

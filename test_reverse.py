@@ -7,7 +7,7 @@ from test_bridge import C
 from bridge import Problem
 
 R = replace(C, reverse=True,author='',role='3'*18)
-URL = 'https://twitch.tv/yuukasan_'
+URL = 'https://twitch.tv/example_stream'
 POST = dict(text='В 17:10 по МСК стрим!! '+URL,message_id=7)
 
 

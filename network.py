@@ -10,7 +10,7 @@ class Api:
     def __init__(self, cfg):
         self.cfg = cfg
         self.http = requests.Session()
-        self.http.headers['User-Agent'] = 'DiscordBot (https://discord.com/developers/docs, 1.0) YuukaBridge'
+        self.http.headers['User-Agent'] = 'DiscordBot (https://discord.com/developers/docs, 1.0) DSBridgeTG'
         self.chat = None
         self.delay = 15
 

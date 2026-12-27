@@ -8,14 +8,14 @@ from subprocess import list2cmdline
 
 import win32crypt
 
-ROOT = Path(os.environ['LOCALAPPDATA']) / 'YuukaBridge'
+ROOT = Path(os.environ['LOCALAPPDATA']) / 'DSBridgeTG'
 RUN = r'Software\Microsoft\Windows\CurrentVersion\Run'
 
 
 def save(cfg, auto, root=ROOT):
     root.mkdir(exist_ok=True, parents=True)
     raw = json.dumps([asdict(cfg), auto]).encode()
-    encrypted = win32crypt.CryptProtectData(raw, 'YuukaBridge', None, None, None, 1)
+    encrypted = win32crypt.CryptProtectData(raw, 'DSBridgeTG', None, None, None, 1)
     temp = root / 'settings.tmp'
     temp.write_bytes(encrypted)
     temp.replace(root / 'settings.bin')
@@ -35,11 +35,11 @@ def startup(enabled):
         command.append(str(Path(__file__).with_name('app.py')))
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN) as key:
         if enabled:
-            winreg.SetValueEx(key, 'YuukaBridge', 0, winreg.REG_SZ,
+            winreg.SetValueEx(key, 'DSBridgeTG', 0, winreg.REG_SZ,
                               list2cmdline(command + ['--startup']))
         else:
             try:
-                winreg.DeleteValue(key, 'YuukaBridge')
+                winreg.DeleteValue(key, 'DSBridgeTG')
             except FileNotFoundError:
                 pass
 

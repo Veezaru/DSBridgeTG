@@ -15,29 +15,32 @@ from bridge import Config, Relay, Problem, SAMPLE, matches, render, prepare
 from network import Api
 from reverse import Incoming
 
-ICON = Path(__file__).with_name('yuuka.svg')
+ICON = Path(__file__).with_name('bridge.svg')
 STYLE = """
-QWidget {background:#f3f8f5; color:#163c34; font:10pt 'Segoe UI';}
+QWidget {background:#0d1120; color:#e7ecfa; font:10pt 'Segoe UI';}
 QLabel#title {font:bold 20pt 'Segoe UI';}
-QLabel#tag {color:#3565b1; font:bold 10pt 'Segoe UI';}
-QLabel#muted {color:#48685f;}
-QLineEdit,QPlainTextEdit,QTextBrowser {background:white;border:1px solid #c9ded6;
-border-radius:8px;padding:7px;selection-background-color:#3766ad;}
-QLineEdit:focus {border:1px solid #267860;}
-QPushButton {background:#e1eee8;padding:10px 15px;border-radius:8px;font-weight:600;}
-QPushButton:hover {background:#c9e6db;}
-QPushButton#primary {background:#12664f;color:white;}
-QPushButton#primary:hover {background:#10483f;}
-QPushButton:disabled,QLineEdit:disabled,QCheckBox:disabled {color:#819891;}
-QPushButton#primary:disabled {background:#deebe5;}
+QLabel#tag {color:#87cfff;font:bold 10pt 'Segoe UI';}
+QLabel#muted {color:#acb8d1;}
+QLabel#status {background:#202b42;color:#c1d4ef;padding:7px 13px;border-radius:13px;font-weight:600;}
+QLineEdit,QPlainTextEdit,QTextBrowser,QComboBox {background:#171f33;border:1px solid #33405c;
+border-radius:8px;padding:8px 11px;selection-background-color:#5545cc;}
+QLineEdit:focus,QComboBox:focus {border:1px solid #9985ff;}
+QComboBox {background:#21234a;font-size:12pt;font-weight:bold;padding:10px 15px;}
+QComboBox QAbstractItemView {background:#1b223b;selection-background-color:#4a4b99;}
+QPushButton {background:#222d45;padding:10px 16px;border-radius:8px;font-weight:600;}
+QPushButton:hover {background:#334262;}
+QPushButton#primary {background:#6854dc;color:white;}
+QPushButton#primary:hover {background:#7964fb;}
+QPushButton:disabled,QLineEdit:disabled,QCheckBox:disabled {color:#8393ad;}
+QPushButton#primary:disabled {background:#252d44;}
 QTabWidget::pane,QScrollArea {border:0;}
-QTabBar::tab {padding:9px 16px;border-bottom:2px solid #dfece7;}
-QTabBar::tab:selected {color:#145c49;border-bottom:3px solid #147758;font-weight:bold;}
-QCheckBox {spacing:8px;padding:3px;}
-QMenu::item {padding:8px 18px;} QMenu::item:selected {background:#c9e6db;}
+QTabBar::tab {padding:10px 15px;border-bottom:2px solid #25304a;color:#a6b0c9;}
+QTabBar::tab:selected {color:#c3b9ff;border-bottom:2px solid #9988ff;font-weight:bold;}
+QCheckBox {spacing:8px;padding:4px;}
+QPlainTextEdit {font:10pt Consolas;color:#9ae6d3;background:#10182a;}
+QMenu::item {padding:8px 18px;} QMenu::item:selected {background:#31456b;}
+QToolTip {color:white;background:#2c3457;}
 """
-
-
 class Worker(QThread):
     note = Signal(str)
     preview = Signal(str)
@@ -111,8 +114,8 @@ def label(text, style='muted'):
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('YuukaBridge')
-        self.resize(690, 860)
+        self.setWindowTitle('DSBridgeTG')
+        self.resize(980, 710)
         self.worker = self.checked = None
         self.quitting = False
         self.fields, self.flags = {}, {}
@@ -129,23 +132,29 @@ class Window(QWidget):
         logo = QLabel()
         logo.setPixmap(QApplication.windowIcon().pixmap(52,52))
         head.addWidget(logo)
-        head.addWidget(label('YuukaBridge','title'),1)
-        self.state = label('Остановлено','tag')
+        head.addWidget(label('DSBridgeTG','title'),1)
+        self.state = label('Остановлено','status')
         head.addWidget(self.state)
         main.addLayout(head)
         from PySide6.QtWidgets import QComboBox
         self.direction = QComboBox()
         self.direction.addItems(['Discord   →   Telegram','Telegram   →   Discord'])
-        self.direction.setStyleSheet('QComboBox {padding:8px; background:white; font-weight:bold;}')
-        main.addWidget(self.direction)
+        middle = QHBoxLayout()
+        middle.setSpacing(24)
+        main.addLayout(middle,1)
+        left, right = QVBoxLayout(), QVBoxLayout()
+        middle.addLayout(left, 5)
+        middle.addLayout(right, 3)
+        left.addWidget(label('НАПРАВЛЕНИЕ','tag'))
+        left.addWidget(self.direction)
         self.tabs = QTabWidget()
-        main.addWidget(self.tabs)
+        left.addWidget(self.tabs,1)
         form, options, demo = QWidget(), QWidget(), QWidget()
         self.tabs.addTab(form, 'Подключение')
         self.tabs.addTab(options, 'Правила')
         self.tabs.addTab(demo, 'Предпросмотр')
         grid = QFormLayout(form)
-        grid.setVerticalSpacing(10)
+        grid.setVerticalSpacing(8)
         grid.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         for key, title, hint in [
             ('discord','Токен бота','Discord Developer Portal → Bot'),
@@ -155,7 +164,9 @@ class Window(QWidget):
             ('telegram','Токен бота','Из @BotFather'),
             ('target','Канал','@username или -100…')]:
             if key in ('discord','telegram'):
-                grid.addRow(label('01    DISCORD' if key=='discord' else '02    TELEGRAM','tag'))
+                heading = label('DISCORD' if key=='discord' else 'TELEGRAM','tag')
+                heading.setStyleSheet('color:#ada4ff;' if key=='discord' else 'color:#67d3ff;')
+                grid.addRow(heading)
             field = self.fields[key] = QLineEdit()
             if key in ('discord','telegram'):
                 field.setEchoMode(QLineEdit.Password)
@@ -166,7 +177,7 @@ class Window(QWidget):
         grid.addRow(self.hint)
         opts = QVBoxLayout(options)
         opts.addWidget(label('Пересылать только посты со ссылкой на этот Twitch','tag'))
-        self.fields['twitch'] = QLineEdit('yuukasan_')
+        self.fields['twitch'] = QLineEdit('example_stream')
         opts.addWidget(self.fields['twitch'])
         self.rule = label('')
         opts.addWidget(self.rule)
@@ -189,9 +200,12 @@ class Window(QWidget):
         self.show_post(render(SAMPLE), True)
         view.addWidget(label('Здесь показан текст. Вложение обозначается подписью.'))
         buttons = QHBoxLayout()
+        main.addSpacing(3)
         main.addLayout(buttons)
         for attr, text, slot in [('save','Сохранить',self.persist),('test','Проверить',self.verify),
                                  ('start','Запустить',self.begin),('halt','Стоп',self.stop)]:
+            if attr == 'start':
+                buttons.addStretch()
             btn = QPushButton(text)
             setattr(self, attr, btn)
             btn.clicked.connect(slot)
@@ -201,7 +215,9 @@ class Window(QWidget):
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(150)
         self.log.setMinimumHeight(98)
-        main.addWidget(self.log)
+        right.addWidget(label('ЖУРНАЛ СОБЫТИЙ','tag'))
+        right.addWidget(self.log,1)
+        right.addWidget(label('Перед запуском проверь канал назначения. Проверка не отправляет сообщения.'))
         main.addWidget(label('Токены хранятся в профиле Windows. При работе крестик сворачивает окно в трей.'))
         self.tray = QSystemTrayIcon(QApplication.windowIcon(), self)
         menu = QMenu(self)
@@ -209,7 +225,7 @@ class Window(QWidget):
         menu.addAction('Завершить',self.quit_now)
         self.tray.setContextMenu(menu)
         self.tray.activated.connect(lambda reason: self.restore() if reason==QSystemTrayIcon.Trigger else None)
-        self.tray.setToolTip('YuukaBridge')
+        self.tray.setToolTip('DSBridgeTG')
         self.tray.show()
         self.direction.currentIndexChanged.connect(self.change)
         self.change()
@@ -228,7 +244,7 @@ class Window(QWidget):
                 return
         except Exception:
             self.note('Не удалось открыть настройки. Заполни поля заново.')
-        self.note('Проверь правила, затем нажми «Проверить». Пример доступен без токенов.')
+        self.note('Готов к настройке. Укажи каналы и выбери правила пересылки.')
 
     def change(self):
         rev = bool(self.direction.currentIndex())
@@ -240,7 +256,7 @@ class Window(QWidget):
             self.flags[k].setVisible(not rev)
         self.rule.setText('Нужны время, слова о стриме и ссылка Twitch. Только новые посты.' if rev else 'Пустое поле пропускает все посты выбранного автора.')
         self.hint.setText('Нужен отдельный бот Telegram. В Discord нужны права отправлять сообщения и файлы.' if rev else 'Проверка читает историю. Публикаций не будет.')
-        self.show_post('Пример • текст в Discord<br>В <b>17:10 по МСК</b> стрим!!<br>https://www.twitch.tv/yuukasan_' if rev else render(SAMPLE),True)
+        self.show_post('Пример • текст в Discord<br>В <b>17:10 по МСК</b> стрим!!<br>https://www.twitch.tv/example_stream' if rev else render(SAMPLE),True)
         self.caption.setText('Пример • без подключения')
 
     def restore(self):
@@ -249,7 +265,7 @@ class Window(QWidget):
         self.activateWindow()
 
     def note(self, text):
-        self.log.appendPlainText(time.strftime('%H:%M:%S   ') + text)
+        self.log.appendPlainText(time.strftime('%H:%M:%S') + '\n' + text + '\n')
 
     def show_post(self, body, sample=False):
         if not sample:
@@ -368,7 +384,7 @@ if __name__ == '__main__':
     lock = QLockFile(str(settings.ROOT/'running.lock'))
     lock.setStaleLockTime(0)
     if not lock.tryLock(0):
-        QMessageBox.information(None,'YuukaBridge','Приложение уже открыто или профиль занят. Проверь трей.')
+        QMessageBox.information(None,'DSBridgeTG','Приложение уже открыто или профиль занят. Проверь трей.')
         sys.exit()
     window = Window()
     if not window.worker or not QSystemTrayIcon.isSystemTrayAvailable():

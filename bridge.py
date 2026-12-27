@@ -6,10 +6,9 @@ import sqlite3
 import time
 from dataclasses import dataclass
 
-SAMPLE = """<@&123456789> В **17:10 по МСК** стрим!! Очень хочется дальше собирать Шрека, в планах закончить его сегодня :D
+SAMPLE = """<@&123456789> В **17:10 по МСК** стрим!! Сегодня продолжаем прохождение игры.
 
-📺 Твич – https://www.twitch.tv/yuukasan_
-💗 ЮкаДроп (предложка) – https://t.me/yuukadrop_bot"""
+📺 Твич – https://www.twitch.tv/example_stream"""
 
 
 class Problem(Exception):

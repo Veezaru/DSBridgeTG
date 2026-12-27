@@ -10,7 +10,7 @@ import settings
 from bridge import Config, SAMPLE, Relay, render, matches, prepare, Problem, Rejected
 from network import Api
 
-C = Config('x'*55,'1'*18,'2'*18,'123:'+'y'*35,'@example','yuukasan_')
+C = Config('x'*55,'1'*18,'2'*18,'123:'+'y'*35,'@example','example_stream')
 F = dict(content_type='image/jpeg', id='41', filename='fox.jpg', size=120,
          url='https://cdn.discordapp.com/attachments/1/fox.jpg')
 
@@ -45,7 +45,7 @@ class Tests(unittest.TestCase):
 
     def test_filter(self):
         self.assertTrue(matches(self.new,C))
-        for m in (msg(author={'id':'1'}),msg(webhook_id='3'),msg(content=SAMPLE.replace('yuukasan_', 'yuukasan_2'))):
+        for m in (msg(author={'id':'1'}),msg(webhook_id='3'),msg(content=SAMPLE.replace('example_stream', 'example_stream2'))):
             self.assertFalse(matches(m,C))
 
     def test_history_and_restart(self):
